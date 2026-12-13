@@ -1,0 +1,68 @@
+name: Validar e sincronizar Gov.git
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, edited, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '*/15 * * * *'
+permissions:
+  contents: read
+concurrency:
+  group: gov-git-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  identificacao:
+    name: Identificação e créditos
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@v5
+        with:
+          path: proposta
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: node base/scripts/check-pr.mjs proposta
+  validar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - run: npm run dados:validar
+      - run: npm test
+  publicar:
+    needs: validar
+    if: github.repository == 'lucasa/gov-git' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      id-token: write
+    steps:
+      - name: Solicitar a importação do commit validado
+        shell: bash
+        run: |
+          set -euo pipefail
+          token=$(curl --fail --silent --show-error \
+            -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=gov-git-catalog" | jq -er .value)
+          echo "::add-mask::$token"
+          curl --fail-with-body --silent --show-error --max-time 90 -X POST \
+            -H "X-Gov-Git-Identity: $token" \
+            https://lean-gov.etnodesenvolvimento.chatgpt.site/api/github/sync

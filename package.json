@@ -1,0 +1,13 @@
+{
+  "name": "gov-git",
+  "version": "0.9.0",
+  "private": true,
+  "author": "Associação Software Livre.Org",
+  "type": "module",
+  "scripts": {
+    "dados:validar": "node scripts/validate.mjs",
+    "dados:importar": "node scripts/import.mjs",
+    "test": "node --test"
+  },
+  "devDependencies": {"csv-parse": "6.2.1"}
+}
