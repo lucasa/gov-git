@@ -46,7 +46,27 @@ jobs:
           node-version: 24
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm run dados:validar
-      - run: npm test
+      - name: Conferir dados e créditos no agendamento
+        if: github.event_name == 'schedule'
+        run: npm run test:dados
+      - name: Compilar e testar o portal e o acervo
+        if: github.event_name != 'schedule'
+        run: npm test
+      - name: Conferir os arquivos da aplicação
+        if: github.event_name != 'schedule'
+        run: sha256sum dist/server/index.js drizzle/*.sql | tee SHA256SUMS
+      - name: Guardar a versão da main
+        if: github.repository == 'lucasa/gov-git' && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+        uses: actions/upload-artifact@v4
+        with:
+          name: gov-git-${{ github.sha }}
+          path: |
+            dist/server/index.js
+            drizzle/*.sql
+            SHA256SUMS
+          if-no-files-found: error
+          retention-days: 14
+          overwrite: true
   publicar:
     needs: validar
     if: github.repository == 'lucasa/gov-git' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
