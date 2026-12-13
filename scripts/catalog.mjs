@@ -26,5 +26,5 @@ export async function readCatalog(dir='dados',revision) {
   if(extra)throw new Error('Arquivo CSV desconhecido: '+extra);
   const catalog=assemble(tables);
   const edition=digest(JSON.stringify({manifest,catalog}));
-  return {catalog,files,manifest,edition,sourceCommit};
+  return {catalog,files,tables,manifest,edition,sourceCommit};
 }

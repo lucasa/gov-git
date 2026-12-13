@@ -20,6 +20,10 @@ python3 -m http.server 5173 --bind 127.0.0.1 --directory dist/static
 
 Abra [o portal](http://127.0.0.1:5173/) ou [o editor](http://127.0.0.1:5173/editor/). A hospedagem requer somente os arquivos de `dist/static/`. Os rascunhos ficam no navegador. O serviço de participação autenticada, o agendamento de lotes e o deploy no Pages são opcionais e começam desativados. O [guia de publicação e curadoria](./participacao/README.md) detalha cada opção e as diferenças em relação ao Sites.
 
+### Entrar e editar no Gov.git
+
+Com o [login social](./server/README.md) configurado, a pessoa entra pelo portal, salva rascunhos privados e envia a ficha ao servidor de agrupamento. A automação propõe o diff dos CSVs para revisão por PR. O GitHub serve como repositório e canal de revisão. A pessoa pode contribuir sem conhecer Git. A instalação também pode manter só a edição local.
+
 ## Executar a versão do Sites com D1
 
 Use Node.js 24 com npm. A partir da raiz do repositório, execute os comandos abaixo.

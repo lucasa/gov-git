@@ -14,30 +14,47 @@
 </div></header>
 <main class="shell">
   <section class="editor-title"><div><p class="eyebrow">Curadoria · <span id="edition"></span></p>
-    <h1>Editor do acervo</h1><p>Confira as fontes, revise a ficha e prepare uma alteração para o GitHub.</p></div>
+    <h1>Editor do acervo</h1><p>Confira as fontes, revise a ficha e proponha uma alteração.</p></div>
     <span class="mascot mascot-arara" aria-hidden="true"></span></section>
   <p id="loading" role="status">Conferindo a edição dos dez CSVs…</p>
   <div hidden id="workspace">
+    <div id="editor-account" hidden></div>
     <div class="picker"><label>Arquivo<select id="file"></select></label>
       <label>Registro<select id="record"></select></label>
       <button type="button" class="button" id="add">Nova linha</button></div>
     <div class="editor-split">
-      <section><h2>Campos da ficha</h2><p>O rascunho fica nesta página. <a href="../dados/LEIA-ME.md" target="_blank" rel="noreferrer">Consultar o guia</a></p>
+      <section><h2>Campos da ficha</h2><p>Confira os vínculos com as outras fichas. <a href="../dados/LEIA-ME.md" target="_blank" rel="noreferrer">Consultar o guia</a></p>
         <div id="fields"></div></section>
       <aside>
         <p class="eyebrow">Prévia</p>
         <article class="preview"><small id="meta"></small><h2 id="title"></h2><p id="lead"></p>
-          <blockquote id="quote"></blockquote><a id="source" target="_blank" rel="noreferrer">Conferir fonte ↗</a>
+          <blockquote id="quote"></blockquote><a id="source" target="_blank" rel="noreferrer">Conferir fonte externa</a>
         </article>
         <p id="validation" role="status"></p>
         <details id="review"><summary>Revisar alterações</summary><div id="changes"></div></details>
+        <section id="editor-intake" hidden>
+          <h3>Minhas edições</h3>
+          <p>Salve na sua conta para continuar depois. Só você vê o rascunho pelo portal.</p>
+          <div class="editor-actions">
+            <button class="button" id="save-private" disabled>Salvar rascunho</button>
+            <button class="button primary" id="prepare-send" disabled>Revisar envio</button>
+          </div>
+          <p role="status" id="private-status"></p>
+          <div id="confirm-send" hidden>
+            <label><input type="checkbox" id="publication-consent">Autorizo a divulgação das alterações em um PR público. Conferi as fontes e retirei os dados pessoais. O histórico do Git pode permanecer público após a revisão.</label>
+            <button class="button primary" id="send-editor" disabled>Enviar para curadoria</button>
+          </div>
+          <div id="my-drafts"></div>
+        </section>
+        <details id="manual-editor" open><summary>Editar pelo GitHub</summary>
         <div class="editor-actions">
           <button class="button primary" id="copy" type="button" disabled>Copiar CSV</button>
           <button class="button" type="button" id="download" disabled>Baixar CSV</button>
         </div>
         <p id="feedback" role="status"></p>
         <p>Confira se o arquivo no GitHub ainda corresponde à edição acima. Cole o CSV revisado na sua branch, confira as diferenças e abra um PR.</p>
-        <a id="github" target="_blank" rel="noreferrer">Abrir arquivo no GitHub ↗</a> · <a href="../agentes/#identificacao" target="_blank" rel="noreferrer">Identificação do PR</a>
+        <a id="github" target="_blank" rel="noreferrer">Abrir arquivo no GitHub</a> · <a href="../agentes/#identificacao" target="_blank" rel="noreferrer">Identificação do PR</a>
+        </details>
         <details><summary>Configuração da biblioteca</summary>
           <p>A equipe de manutenção define o percentual mínimo de aprovação e o quórum por PR em <a href="https://github.com/lucasa/gov-git/edit/main/portal.json" target="_blank" rel="noreferrer">portal.json</a>.</p>
         </details>
