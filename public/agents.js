@@ -38,7 +38,7 @@ $('generate').addEventListener('click',()=>{
 function assignment(button){
   const row=button.closest('.assignment');
   return [
-    'Ajude o projeto Gov.git seguindo '+new URL('/AGENTS.md',location.origin).href+'.',
+    'Ajude o projeto Gov.git seguindo '+new URL('./AGENTS.md',import.meta.url).href+'.',
     'Tarefa federal '+row.dataset.id+' · '+row.querySelector('h3').textContent,
     row.querySelector('p').textContent,
     'Pauta em '+row.querySelector('h3 a').href,
@@ -60,7 +60,7 @@ async function copy(button){
   let value;
   if(kind==='guide'){
     try {
-      const response=await fetch('/AGENTS.md');
+      const response=await fetch(new URL('./AGENTS.md',import.meta.url));
       if(!response.ok)throw new Error();
       value=await response.text();
     }catch{feedback('Não foi possível carregar o guia. Abra AGENTS.md.');return;}

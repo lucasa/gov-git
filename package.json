@@ -7,6 +7,9 @@
   "scripts": {
     "dados:importar": "node scripts/import.mjs",
     "dados:validar": "node scripts/validate.mjs",
+    "build:static": "node scripts/static.mjs",
+    "test:static": "node scripts/static.mjs && node --test checks/*.mjs",
+    "start:participation": "node server/start.mjs",
     "build": "node build.mjs",
     "test": "node build.mjs && node --test",
     "dev": "node scripts/dev.mjs",

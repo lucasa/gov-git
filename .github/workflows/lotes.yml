@@ -1,0 +1,65 @@
+name: Preparar lote de participação
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '*/15 * * * *'
+permissions:
+  contents: read
+concurrency:
+  group: curadoria-participacao
+  cancel-in-progress: false
+
+jobs:
+  lote:
+    if: github.repository == 'lucasa/gov-git' && github.ref == 'refs/heads/main' && vars.GOV_GIT_LOTES == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Verificar se há um lote aguardando revisão
+        id: fila
+        env:
+          GH_TOKEN: ${{ secrets.GOV_PR_TOKEN }}
+        run: |
+          set -euo pipefail
+          pending=$(gh api --paginate 'repos/lucasa/gov-git/pulls?base=main&state=open&per_page=100' --jq '.[] | select(.head.repo.full_name=="lucasa/gov-git" and (.head.ref | startswith("curadoria/lote-"))) | .number')
+          if [ -z "$pending" ]; then echo "livre=true" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.fila.outputs.livre == 'true'
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Validar a projeção pública e os totais
+        if: steps.fila.outputs.livre == 'true'
+        id: lote
+        env:
+          GOV_EXPORT_URL: ${{ vars.GOV_EXPORT_URL }}
+          GOV_EXPORT_TOKEN: ${{ secrets.GOV_EXPORT_TOKEN }}
+        run: |
+          set -euo pipefail
+          node scripts/collect-batch.mjs
+          if ! git diff --quiet -- participacao/publico.json; then echo "mudou=true" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.lote.outputs.mudou == 'true'
+        run: npm run test:static
+      - name: Propor lote por PR
+        if: steps.lote.outputs.mudou == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GOV_PR_TOKEN }}
+          RESPONSAVEL: ${{ vars.GOV_RESPONSAVEL }}
+          CONTA: ${{ vars.GOV_CONTA }}
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'JS' > "$RUNNER_TEMP/pr.md"
+          import {formatIdentity} from './shared/contributions.mjs';
+          console.log(formatIdentity({nome:process.env.RESPONSAVEL,github:process.env.CONTA,agente:'Gov.git',credito:'não'}));
+          console.log('\n## Lote de participação\n\nRevise o conteúdo autorizado, verifique dados pessoais e confira os totais. Preserve o cursor ao retirar sugestões recusadas. Nenhuma ação federal muda neste PR.\n\nValidação executada com npm run test:static.');
+          JS
+          branch="curadoria/lote-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          git switch -c "$branch"
+          git add -- participacao/publico.json
+          git -c user.name='Gov.git' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Atualiza o lote público de participação'
+          gh auth setup-git
+          git push origin "HEAD:refs/heads/$branch"
+          gh pr create --repo lucasa/gov-git --base main --head "$branch" --title 'Revisar participação da comunidade' --body-file "$RUNNER_TEMP/pr.md"

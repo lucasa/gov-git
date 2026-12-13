@@ -1,0 +1,5 @@
+{
+  "threshold": 60,
+  "quorum": 1,
+  "participation": false
+}

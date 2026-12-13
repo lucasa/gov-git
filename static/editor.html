@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Editor do acervo · Gov.git</title>
+  <link rel="icon" href="../assets/marca.svg">
+  <link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="../community.css"><link rel="stylesheet" href="../portal.css">
+  <script type="module" src="./editor.js"></script>
+</head>
+<body class="editing">
+<header class="site-header"><div class="shell header-inner">
+  <a class="brand" href="../"><img class="brand-symbol" src="../assets/marca.svg" alt=""><strong>Gov.git</strong></a>
+  <a href="../#/dados">Dados abertos</a><a href="../agentes/">Como contribuir</a>
+</div></header>
+<main class="shell">
+  <section class="editor-title"><div><p class="eyebrow">Curadoria · <span id="edition"></span></p>
+    <h1>Editor do acervo</h1><p>Confira as fontes, revise a ficha e prepare uma alteração para o GitHub.</p></div>
+    <span class="mascot mascot-arara" aria-hidden="true"></span></section>
+  <p id="loading" role="status">Conferindo a edição dos dez CSVs…</p>
+  <div hidden id="workspace">
+    <div class="picker"><label>Arquivo<select id="file"></select></label>
+      <label>Registro<select id="record"></select></label>
+      <button type="button" class="button" id="add">Nova linha</button></div>
+    <div class="editor-split">
+      <section><h2>Campos da ficha</h2><p>O rascunho fica nesta página. <a href="../dados/LEIA-ME.md" target="_blank" rel="noreferrer">Consultar o guia</a></p>
+        <div id="fields"></div></section>
+      <aside>
+        <p class="eyebrow">Prévia</p>
+        <article class="preview"><small id="meta"></small><h2 id="title"></h2><p id="lead"></p>
+          <blockquote id="quote"></blockquote><a id="source" target="_blank" rel="noreferrer">Conferir fonte ↗</a>
+        </article>
+        <p id="validation" role="status"></p>
+        <details id="review"><summary>Revisar alterações</summary><div id="changes"></div></details>
+        <div class="editor-actions">
+          <button class="button primary" id="copy" type="button" disabled>Copiar CSV</button>
+          <button class="button" type="button" id="download" disabled>Baixar CSV</button>
+        </div>
+        <p id="feedback" role="status"></p>
+        <p>Confira se o arquivo no GitHub ainda corresponde à edição acima. Cole o CSV revisado na sua branch, confira as diferenças e abra um PR.</p>
+        <a id="github" target="_blank" rel="noreferrer">Abrir arquivo no GitHub ↗</a> · <a href="../agentes/#identificacao" target="_blank" rel="noreferrer">Identificação do PR</a>
+        <details><summary>Configuração da biblioteca</summary>
+          <p>A equipe de manutenção define o percentual mínimo de aprovação e o quórum por PR em <a href="https://github.com/lucasa/gov-git/edit/main/portal.json" target="_blank" rel="noreferrer">portal.json</a>.</p>
+        </details>
+      </aside>
+    </div>
+  </div>
+</main>
+</body></html>

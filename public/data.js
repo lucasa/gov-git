@@ -1,3 +1,4 @@
+import {flat} from './client.js';
 import { portrait } from './mascots.js';
 
 const groups = [
@@ -25,7 +26,8 @@ export async function dataPage(content, catalog) {
       <a class="button" href="./acervo.json">Consultar JSON</a>
       <a download href="./dados/LEIA-ME.md">Guia de edição</a>
       <a href="https://github.com/lucasa/gov-git" rel="noreferrer">Repositório no GitHub</a>
-      <a href="/agentes">Contribuir com um agente</a>
+      <a href="${flat?'./agentes/':'/agentes'}">Contribuir com um agente</a>
+      ${flat?'<a href="./editor/">Editar os CSVs</a>':''}
     </div>
   </section>
   <div class="data-files">${groups.map(([title,files])=>`<section>
@@ -37,8 +39,7 @@ export async function dataPage(content, catalog) {
   </section>`).join('')}</div>
   <section class="data-source">
     <h2>Como o quadro é atualizado?</h2>
-    <p>As mudanças nos CSVs passam por pull request. O portal confere os arquivos da revisão integrada antes de atualizar o banco de dados.
-      Votos, comentários e sugestões da comunidade ficam fora dos arquivos.</p>
+    <p>As mudanças nos CSVs passam por pull request. ${flat?'O GitHub Actions valida o acervo e gera as páginas a cada edição. A participação pública fica em um JSON separado.':'O portal confere os arquivos da revisão integrada antes de atualizar o banco de dados. Votos, comentários e sugestões da comunidade ficam fora dos arquivos.'}</p>
     <p><span data-revision></span><a href="./dados/manifesto.json">Conferir a versão e os códigos SHA-256</a></p>
   </section>`;
 

@@ -8,7 +8,19 @@ A edição inaugural reúne **34 épicos, 58 trabalhos e 68 tarefas** em 12 tema
 
 Os dez arquivos em [dados](./dados) reúnem temas, épicos, trabalhos, tarefas, andamentos, autores, partidos, vínculos de participação, evidências e materiais. O [guia de edição](./dados/LEIA-ME.md) explica os campos e como importar uma edição existente. A etapa publicada corresponde ao último registro coletado para cada item.
 
-## Executar o portal
+## Edição estática
+
+O GitHub Actions transforma os CSVs revisados em HTML, JavaScript e JSON. O pacote inclui o portal interativo, fichas individuais para leitura sem JavaScript, o guia para agentes, a biblioteca e um editor com prévia das alterações.
+
+```sh
+npm ci --ignore-scripts
+npm run test:static
+python3 -m http.server 5173 --bind 127.0.0.1 --directory dist/static
+```
+
+Abra [o portal](http://127.0.0.1:5173/) ou [o editor](http://127.0.0.1:5173/editor/). A hospedagem requer somente os arquivos de `dist/static/`. Os rascunhos ficam no navegador. O serviço de participação autenticada, o agendamento de lotes e o deploy no Pages são opcionais e começam desativados. O [guia de publicação e curadoria](./participacao/README.md) detalha cada opção e as diferenças em relação ao Sites.
+
+## Executar a versão do Sites com D1
 
 Use Node.js 24 com npm. A partir da raiz do repositório, execute os comandos abaixo.
 
@@ -27,6 +39,9 @@ O modo local permite consultar o acervo sem credenciais. A autenticação do por
 | Caminho | Conteúdo |
 | --- | --- |
 | [public/](./public/) e [ui/](./ui/) | Interface, páginas, animações, ilustrações, fontes e litepaper |
+| [static/](./static/) | Editor, rascunhos e interface de participação da edição estática |
+| [participacao/](./participacao/) | Conteúdo público revisado, totais e instruções da manutenção |
+| [server/](./server/) | Serviço opcional de participação autenticada |
 | [worker/](./worker/) | Rotas, persistência, participação e sincronização com GitHub |
 | [drizzle/](./drizzle/) | Migrações SQL para o D1. Para evoluir o esquema, adicione uma nova migração numerada |
 | [dados/](./dados/) | Fonte única dos dez CSVs usados pelo quadro |
@@ -48,7 +63,7 @@ npm test
 
 ## Como publicar
 
-### Código do portal
+### Código do portal no Sites
 
 O GitHub Actions compila e testa o código nos PRs. Depois da integração na `main`, o fluxo guarda o Worker e as migrações em um artefato identificado pelo SHA do commit. O código continua disponível no histórico Git após expirar o artefato.
 
@@ -56,7 +71,7 @@ A publicação da aplicação é uma operação separada no Sites. Em uma sessã
 
 A primeira importação corresponde à versão 6 do portal, de 13 de dezembro de 2026. O SHA-256 do arquivo compilado `dist/server/index.js` nessa edição é `ed2d36302887d25ee3db10f3af56bfc6b3b0df3c2b247e19b3b8f06eaa7bd56a`. Os arquivos do banco, tokens e configurações privadas da hospedagem ficam fora do Git.
 
-### Acervo e créditos
+### Acervo e créditos no Sites
 
 A validação dos pull requests só recebe permissão de leitura. A conferência agendada usa os testes editoriais e de créditos. Após a integração de um PR na main de `lucasa/gov-git`, o GitHub Actions identifica o fluxo com OIDC e solicita ao portal que importe os CSVs da revisão aprovada. O fluxo também pode ser iniciado manualmente ou pela verificação agendada a cada 15 minutos. O agendador do GitHub pode atrasar. A integração exige o repositório público com esse nome, GitHub Actions habilitado e o arquivo de fluxo em seu caminho original. Não é necessário cadastrar um token de longa duração.
 

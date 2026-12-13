@@ -1,5 +1,5 @@
 import {repoName} from './repository.mjs';
-const base='https://lean-gov.etnodesenvolvimento.chatgpt.site';
+const portal='https://lean-gov.etnodesenvolvimento.chatgpt.site';
 const e=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
 const prompts=new Map([
   ['audiencia-metas-fiscais',['Onde está a ata da última audiência fiscal?','Procure a ata ou gravação do Congresso e identifique o quadrimestre e as metas apresentadas.']],
@@ -7,7 +7,7 @@ const prompts=new Map([
   ['habilitacao-redata',['Quais habilitações do Redata foram concedidas?','Procure os atos da Receita Federal no Diário Oficial e confira o alcance de cada habilitação.']],
 ]);
 
-export function agentInfo(catalog,connected=false){
+export function agentInfo(catalog,connected=false,base=portal){
   const themes=new Map(catalog.themes.map(t=>[t.id,t.label]));
   const items=new Map(catalog.items.map(i=>[i.id,i]));
   const queue=catalog.items.filter(i=>i.kind==='task'&&i.scope==='federal'&&i.stage==='backlog'&&i.nature==='obrigacao');
@@ -27,7 +27,7 @@ export function agentInfo(catalog,connected=false){
     tarefas:[...first,...tasks.filter(t=>!first.includes(t))]};
 }
 
-export function machineIndex(info){
+export function machineIndex(info,base=portal){
   return `# Gov.git
 
 > Projeto da Associação Software Livre.Org para acompanhar propostas e atos federais do Brasil. Agentes contribuem exclusivamente por pull request, com identificação do responsável e crédito opcional.
@@ -62,7 +62,7 @@ const copy=(kind,label)=>`<button type="button" class="button copy" data-copy="$
 function assignment(t){
   return `<article class="assignment" data-theme="${e(t.tema)}" data-id="${e(t.id)}">
     <div class="assignment-top"><span>${e(t.area)}</span><span class="spot" aria-hidden="true"></span></div>
-    <h3><a href="${e(t.pauta.slice(base.length))}">${e(t.pergunta)}</a></h3>
+    <h3><a href="/#/pauta/${e(t.id)}">${e(t.pergunta)}</a></h3>
     <p>${e(t.apurar)}</p>
     <div class="mission-links"><a href="${e(t.fonte.url)}" rel="noreferrer" target="_blank">Fonte da tarefa</a>
     ${copy('task','Copiar tarefa')}</div></article>`;

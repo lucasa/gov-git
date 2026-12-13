@@ -1,0 +1,55 @@
+name: Portal estático
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  estatico:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Gerar HTML, JS, JSON e arquivos de dados
+        env:
+          SITE_URL: ${{ vars.GOV_GIT_URL || 'https://lucasa.github.io/gov-git' }}
+        run: npm run test:static
+      - name: Guardar site pronto para hospedagem
+        uses: actions/upload-artifact@v4
+        with:
+          name: gov-git-estatico-${{ github.sha }}
+          path: dist/static/
+          if-no-files-found: error
+          retention-days: 14
+          overwrite: true
+      - uses: actions/upload-pages-artifact@v3
+        if: github.repository == 'lucasa/gov-git' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.GOV_GIT_PAGES == 'true'
+        with:
+          path: dist/static/
+  publicar:
+    needs: estatico
+    if: github.repository == 'lucasa/gov-git' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && vars.GOV_GIT_PAGES == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: gov-git-pages
+      cancel-in-progress: false
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
