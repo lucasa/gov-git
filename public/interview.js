@@ -1,5 +1,6 @@
 import { categories, acceptsParent } from './suggestion-model.js';
-import { request, suggestionList } from './suggestion-list.js';
+import { flat, request } from './client.js';
+import { suggestionList } from './suggestion-list.js';
 
 const examples = [
   'Quero sugerir um novo épico sobre passe livre para estudantes.',
@@ -29,9 +30,10 @@ export async function startInterview(context, scope) {
   const info=mode==='local'?'IA local':ai?'IA externa':'Preenchimento manual';
 
   function mine(receipt) {
-    dialog.innerHTML=`<div class="dialog-heading"><h2 id="dialog-title">${receipt?'Sugestão enviada':'Histórico'}</h2>${close}</div>
-      ${receipt?`<p class="received" role="status">Registro #${Number(receipt)} em triagem. A sugestão ainda não foi publicada.</p>`:''}
+    dialog.innerHTML=`<div class="dialog-heading"><h2 id="dialog-title">${receipt?(flat?'Rascunho salvo':'Sugestão enviada'):'Histórico'}</h2>${close}</div>
+      ${receipt?`<p class="received" role="status">${flat?'Salvo neste navegador. <a href="#/participar">Revisar e enviar</a>':`Registro #${Number(receipt)} em triagem. A sugestão ainda não foi publicada.`}</p>`:''}
       <div class="suggestions"></div><button type="button" class="button" data-return>${receipt?'Nova sugestão':'Voltar'}</button>`;
+    dialog.querySelector('a[href="#/participar"]')?.addEventListener('click',()=>dialog.close());
     suggestionList(dialog.querySelector('.suggestions'),context);
     dialog.querySelector('[data-return]').onclick=()=>{
       if (!receipt) return chat();
@@ -62,7 +64,7 @@ export async function startInterview(context, scope) {
           ${ai?`<button class="button ${turns.length?'':'primary'}" type="submit">Enviar à IA →</button>`:''}
         </div>
       </form>
-      <div class="chat-foot"><small>${ai?privacy+' ':''}Use só informações públicas. A administração recebe a ficha que você confirmar.</small>
+      <div class="chat-foot"><small>${ai?privacy+' ':''}Use só informações públicas. ${flat?'O rascunho fica neste navegador.':'A administração recebe a ficha que você confirmar.'}</small>
       <button class="jump-link" type="button" data-mine>Minhas sugestões</button></div>
     </div>`;
     const form=dialog.querySelector('form'), field=form.querySelector('textarea');
@@ -131,8 +133,8 @@ export async function startInterview(context, scope) {
     const notes=[data.summary,unsent.trim()].filter(Boolean).join('\n');
     const title=data.title || (notes.length<=160?notes:'');
     dialog.innerHTML=`<form id="suggestion-review">
-      ${heading('Revisar sugestão','Rascunho · Banco de sugestões')}
-      <p class="local-note">Confira a categoria e o texto. Só os campos desta ficha seguem para triagem.</p>
+      ${heading('Revisar sugestão',flat?'Rascunho local':'Rascunho · Banco de sugestões')}
+      <p class="local-note">Confira a categoria e o texto. ${flat?'Você poderá revisar o envio em Participar.':'Só os campos desta ficha seguem para triagem.'}</p>
       <label>Categoria<select name="kind">${Object.entries(categories).map(([key,label])=>`<option value="${key}" ${key===data.kind?'selected':''}>${label}</option>`).join('')}</select></label>
       <div data-person><label>Pessoa, movimento ou instituição<input name="person" maxlength="160" value="${h(data.person)}"></label>
         <p class="local-note">Uma indicação não confirma apoio, compromisso ou responsabilidade.</p></div>
@@ -149,7 +151,7 @@ export async function startInterview(context, scope) {
       </details>
       <p class="form-error" role="alert"></p>
       <div class="dialog-actions"><button type="button" class="button" data-back>Voltar</button>
-        <button class="button primary" type="submit">Enviar sugestão</button></div>
+        <button class="button primary" type="submit">${flat?'Salvar rascunho':'Enviar sugestão'}</button></div>
     </form>`;
     const form=dialog.querySelector('form'), fields=form.elements;
     const boxes=[...form.querySelectorAll('[name=theme]')];

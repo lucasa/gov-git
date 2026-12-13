@@ -3,7 +3,8 @@ import { roles, nature, describe, groupParticipants, participantPanel } from './
 import { showcase } from './showcase.js';
 import { dataPage } from './data.js';
 import { donationsPage } from './donations.js';
-import { suggestionList, request } from './suggestion-list.js';
+import { flat, request, emailAction } from './client.js';
+import { suggestionList } from './suggestion-list.js';
 import { startInterview } from './interview.js';
 
 const content = document.querySelector('main');
@@ -55,9 +56,8 @@ for (const item of items.values()) {
   if (!childrenByParent.has(item.parent)) childrenByParent.set(item.parent, []);
   childrenByParent.get(item.parent).push(item);
 }
-const mailEnabled = await fetch('./api/email/status')
-  .then(response => response.ok ? response.json() : {}).then(status => status.enabled === true)
-  .catch(() => false);
+if(flat && initial)await flat.init(initial);
+const mailEnabled = (await request('email/status').catch(()=>({}))).enabled===true;
 const epics = [...items.values()]
   .filter(item => item.kind === 'epic')
   .sort((a, b) => (a.goal || a.title).localeCompare(b.goal || b.title, 'pt-BR'));
@@ -76,7 +76,16 @@ for (const item of items.values()) {
 }
 const session = await request('session').catch(()=>({signedIn:false,admin:false}));
 const adminLink=document.querySelector('.admin-link');
-if(session.admin) adminLink.hidden=false;
+const canParticipate=Boolean(flat)||session.signedIn;
+if(flat){
+  adminLink.classList.remove('admin-link');
+  adminLink.dataset.nav='participar';
+  adminLink.textContent='Participar';
+  adminLink.title='Minhas contribuições';
+  adminLink.setAttribute('aria-label',adminLink.title);
+  adminLink.href='#/participar';
+  adminLink.hidden=false;
+}else if(session.admin) adminLink.hidden=false;
 else if(session.signedIn) adminLink.remove();
 else {
   adminLink.classList.remove('admin-link');
@@ -88,7 +97,7 @@ else {
   adminLink.target='_top';
   adminLink.hidden=false;
 }
-const participation = session.signedIn ? await request('participation').catch(()=>null) : null;
+const participation = canParticipate ? await request('participation').catch(()=>null) : null;
 function signIn() {
   dialog.innerHTML=`<div class="dialog-heading"><h2 id="dialog-title">Participe do Gov.git</h2>
     <button type="button" class="close" aria-label="Fechar" data-action="close">×</button></div>
@@ -412,14 +421,8 @@ function renderColumns() {
   }
 }
 
-async function libraryRequest(route, data) {
-  const options = data ? {
-    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data),
-  } : {};
-  const response = await fetch('./api/library/' + route, options);
-  const result = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(result.error || 'Não foi possível consultar a biblioteca. Tente novamente.');
-  return result;
+function libraryRequest(route, data) {
+  return request('library/'+route,data);
 }
 
 const stances = {
@@ -471,9 +474,10 @@ function materialCard(row, epic) {
     <div class="material-meta"><span>${row.format}</span>${epic ? `<span class="stance ${row.stance}" title="${explanation}">${label}</span>` : ''}</div>
     <h3><a href="${escapeHtml(link)}" target="_blank" rel="noopener noreferrer">${escapeHtml(row.title)} ${icon('external')}</a></h3>
     <small>${link ? escapeHtml(new URL(link).hostname) : ''}${reference ? ` · <a href="${escapeHtml(httpUrl(reference))}" target="_blank" rel="noopener noreferrer">Origem do link</a>` : ''}</small>
+    ${row.draft?'<small>Rascunho local · Revise em <a href="#/participar">Participar</a></small>':''}
     <p>${row.yes} a favor · ${row.total-row.yes} contra</p>
     <div class="item-actions">${[[1,'Recomendo'],[-1,'Não recomendo']].map(([choice,name]) =>
-      `<button class="button compact" data-material="${row.id}" data-choice="${row.mine===choice ? 0 : choice}" aria-pressed="${row.mine===choice}">${name}</button>`).join('')}</div>
+      `<button class="button compact" ${row.draft?'disabled':''} data-material="${row.id}" data-choice="${row.mine===choice ? 0 : choice}" aria-pressed="${row.mine===choice}">${name}</button>`).join('')}</div>
   </article>`;
 }
 
@@ -513,8 +517,8 @@ async function loadLibrary(subject, queue = false, selected = {}) {
         ${epic ? `<label>Posição em relação ao épico<select name="stance" required><option value="">Escolha a posição</option>${choices}</select></label>` : ''}
         <label>Título<input name="title" required maxlength="160"></label>
         <label>Link<input name="url" type="url" required maxlength="2048"></label>
-        <p class="local-note">O link e o título ficarão públicos na votação. Use apenas informações públicas.</p>
-        <button class="button primary">Enviar para votação</button><p role="alert"></p></form></details>
+        <p class="local-note">${flat?'O link fica em rascunho até você confirmar o envio em Participar.':'O link e o título ficarão públicos na votação. Use apenas informações públicas.'}</p>
+        <button class="button primary">${flat?'Salvar rascunho':'Enviar para votação'}</button><p role="alert"></p></form></details>
       </div><p data-library-error role="alert"></p><div class="resource-grid" aria-live="polite"></div>`;
     const grid = panel.querySelector('.resource-grid');
     const positions = panel.querySelectorAll('[data-stance]');
@@ -545,8 +549,9 @@ async function loadLibrary(subject, queue = false, selected = {}) {
       field.onchange = () => { selected.format = field.value; renderMaterials(); };
     }
     updateResults(data);
+    if(flat)panel.querySelector('[data-rule]').insertAdjacentHTML('afterend','<p class="local-note">Votos em rascunho não entram nos totais. <a href="#/participar">Revisar e enviar</a></p>');
     const materialForm=panel.querySelector('#material-form');
-    if(!session.signedIn){
+    if(!canParticipate){
       materialForm.closest('details').outerHTML='<button class="button compact" data-action="login">Entrar para sugerir material</button>';
     }
     materialForm.onsubmit = async event => {
@@ -559,14 +564,14 @@ async function loadLibrary(subject, queue = false, selected = {}) {
         if (!panel.isConnected) return;
         if (queue) await loadLibrary(subject,true);
         else location.hash = ballot;
-        showNotice('Sugestão recebida para votação.');
+        showNotice(flat?.pendingNote||'Sugestão recebida para votação.');
       } catch (error) { form.querySelector('[role=alert]').textContent = error.message; }
       finally { button.disabled = false; }
     };
     grid.onclick = async event => {
       const button = event.target.closest('[data-material]');
       if (!button || !grid.contains(button)) return;
-      if(!session.signedIn)return signIn();
+      if(!canParticipate)return signIn();
       const siblings = [...button.parentElement.querySelectorAll('button')];
       siblings.forEach(el => el.disabled = true);
       try {
@@ -575,7 +580,7 @@ async function loadLibrary(subject, queue = false, selected = {}) {
         if (grid.isConnected) {
           updateResults(updated);
           panel.querySelectorAll(`[data-material="${button.dataset.material}"]`)[siblings.indexOf(button)]?.focus({preventScroll:true});
-          showNotice(button.dataset.choice === '0' ? 'Voto retirado.' : 'Voto registrado.');
+          showNotice(flat?.pendingNote||(button.dataset.choice === '0' ? 'Voto retirado.' : 'Voto registrado.'));
         }
       } catch (error) { panel.querySelector('[data-library-error]').textContent=error.message; }
       finally { siblings.forEach(el => el.disabled = false); }
@@ -643,7 +648,7 @@ function evidencePanel(item) {
     </details><h3>Atos e documentos</h3>${register}
     ${related ? `<h3>Atos relacionados em outros períodos ou iniciativas</h3><p>O vínculo aqui é temático. Cada registro conserva seu instrumento, período e atribuição.</p>${related}` : ''}
     <h3>Evidências sugeridas</h3><button class="button" data-action="evidence">Indicar evidência</button>
-    ${suggestions.map(post=>`<article class="post"><small>Em revisão · ${escapeHtml(post.kind)}</small><h3>${escapeHtml(post.title)}</h3><p>${escapeHtml(post.actor)} · ${escapeHtml(post.date)}</p>${postContent(post)}</article>`).join('')}`;
+    ${suggestions.map(post=>`<article class="post"><small>${flat?(post.draft?'Rascunho':'Contribuição'):'Em revisão'} · ${escapeHtml(post.kind)}</small><h3>${escapeHtml(post.title)}</h3><p>${escapeHtml(post.actor)} · ${escapeHtml(post.date)}</p>${postContent(post)}</article>`).join('')}`;
 }
 
 function stakeholderDirectory() {
@@ -753,7 +758,8 @@ function itemDetails(item, view) {
       ${mailEnabled?'<button class="button" data-action="subscribe">Acompanhar por e-mail</button>':''}
       <button class="button" data-action="adjust" aria-pressed="${Boolean(local.adjustment)}">${local.adjustment ? 'Editar voto de ajuste' : 'Precisa de ajustes'}</button>
     </div>
-    <p class="local-note">${!session.signedIn?'Entre para participar. A consulta é aberta.':participation?'Seus comentários, convites e pedidos de ajuste ficam na sua conta.':'Banco de participação indisponível. Recarregue a página.'}</p>
+    ${flat?`<p class="local-note">${flat.counts(item.id)} · <a href="./editor/?file=${({epic:'epicos',work:'trabalhos',task:'tarefas'})[item.kind]}&amp;id=${item.id}">Propor edição</a></p>
+    <p class="local-note">Suas alterações ficam neste navegador. <a href="#/participar">Revisar e enviar</a></p>`:`<p class="local-note">${!canParticipate?'Entre para participar. A consulta é aberta.':participation?'Seus comentários, convites e pedidos de ajuste ficam na sua conta.':'Banco de participação indisponível. Recarregue a página.'}</p>`}
   </section>
   <nav class="item-tabs" aria-label="Seções da pauta">
     ${tabs.map(([id,label]) => `<a ${id === tab ? 'aria-current="page"' : ''} href="${itemPath(item)}${id === 'resumo' ? '' : '/' + id}">${label}</a>`).join('')}
@@ -781,23 +787,8 @@ function thread(local) {
 function invites(local) {
   return local.posts.filter(post => post.type === 'invite').map(post => `<article class="post">
     <strong>${escapeHtml(post.label)}</strong>${postContent(post)}
-    <button class="button compact" data-action="invite-vote" data-id="${escapeHtml(post.id)}" aria-pressed="${Boolean(post.support)}">${post.support ? 'Convite apoiado' : 'Apoiar convite'}</button>
+    <button class="button compact" ${post.draft?'disabled':''} data-action="invite-vote" data-id="${escapeHtml(post.id)}" aria-pressed="${Boolean(post.support)}">${post.support ? 'Convite apoiado' : 'Apoiar convite'}${flat?' · '+(post.count||0):''}</button>
   </article>`).join('') || '<p class="empty">Nenhum convite sugerido neste Site.</p>';
-}
-
-async function emailAction(action, data) {
-  let response;
-  try {
-    response = await fetch(`./api/email/${action}`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data),
-    });
-  } catch {
-    throw new Error('Falha de conexão. Tente novamente.');
-  }
-  if (!response.ok) {
-    const result = await response.json().catch(() => ({}));
-    throw new Error(result.error || 'O serviço de e-mail está indisponível.');
-  }
 }
 
 let stopCarousel;
@@ -810,13 +801,13 @@ function render() {
   }
   const [, page, key, tab] = location.hash.split('/');
   if(page==='agentes'||page==='contribuidores'){
-    location.replace(page==='agentes'?'/agentes':'/agentes#contribuidores');
+    location.replace((flat?'./agentes/':'/agentes')+(page==='agentes'?'':'#contribuidores'));
     return;
   }
   content.classList.toggle('shell', Boolean(page));
   const theme = themes.get(key);
   activeItem = page === 'pauta' ? items.get(key) : undefined;
-  const section = page === 'epicos' ? 'temas' : (['temas','atores','doacoes','admin','dados'].includes(page) ? page : 'quadro');
+  const section = page === 'epicos' ? 'temas' : (['temas','atores','doacoes','admin','dados','participar'].includes(page) ? page : 'quadro');
   for (const link of document.querySelectorAll('[data-nav]')) {
     if (link.dataset.nav === section) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
@@ -845,11 +836,16 @@ function render() {
   } else if (page === 'doacoes') {
     donationsPage(content);
     document.title = 'Doações · Gov.git';
+  } else if (flat && page === 'participar') {
+    document.title='Minhas contribuições · Gov.git';
+    flat.dashboard(content,escapeHtml);
+  } else if (flat && page === 'admin') {
+    location.replace('./editor/');
   } else if (page === 'admin' && session.admin) {
     content.innerHTML = '<section class="page-intro"><p class="eyebrow"><i></i> Configuração da plataforma</p><h1>Administração</h1><p><a href="#/dados">Baixar os CSVs e consultar o guia de edição do acervo</a></p></section><section id="admin-settings">Carregando configuração…</section>';
     document.title = 'Administração · Gov.git';
     loadAdmin();
-  } else if (page === 'email' && ['confirm', 'unsubscribe'].includes(key)) {
+  } else if (!flat && page === 'email' && ['confirm', 'unsubscribe'].includes(key)) {
     const label = key === 'confirm' ? 'Confirmar inscrição' : 'Cancelar inscrição';
     document.title = `${label} · Gov.git`;
     content.innerHTML = `<section class="page-intro"><h1>${label}</h1><button class="button primary" id="email-action">${label}</button><p role="status" id="email-result"></p></section>`;
@@ -915,11 +911,11 @@ function openForm(type) {
   dialog.innerHTML = `<form id="participation-form">
     <div class="dialog-heading"><h2 id="dialog-title">${formTitles[type]}</h2>
     <button type="button" class="close" aria-label="Fechar" data-action="close">×</button></div>
-    <p class="local-note">${type === 'subscribe' ? 'Confirme o endereço para receber alterações publicadas neste item e em seus desdobramentos. Cada e-mail inclui um link para cancelar.' : 'Este registro fica associado à sua conta.'}</p>
+    <p class="local-note">${type === 'subscribe' ? 'Confirme o endereço para receber alterações publicadas neste item e em seus desdobramentos. Cada e-mail inclui um link para cancelar.' : flat?'O rascunho fica neste navegador. Revise em Participar antes de enviar.':'Este registro fica associado à sua conta.'}</p>
     ${fields[type]}
     <p class="form-error" role="alert"></p>
     <div class="dialog-actions">
-      <button class="button primary" type="submit">${type === 'subscribe' ? 'Enviar confirmação' : type === 'adjust' ? 'Registrar voto' : 'Salvar'}</button>
+      <button class="button primary" type="submit">${type === 'subscribe' ? 'Enviar confirmação' : flat?'Salvar rascunho':type === 'adjust' ? 'Registrar voto' : 'Salvar'}</button>
       ${type === 'adjust' && adjustment ? '<button class="button" type="button" data-action="withdraw">Retirar voto</button>' : ''}
     </div>
   </form>`;
@@ -936,14 +932,17 @@ async function persistItem(change,feedback) {
   const next={revision:0,...actions(item),...change};
   saving=true;
   try {
-    const {revision}=await request('participation',{id:item.id,...next});
-    participation.items[item.id]={...next,revision};
+    if(flat)flat.save(item.id,change);
+    else{
+      const {revision}=await request('participation',{id:item.id,...next});
+      participation.items[item.id]={...next,revision};
+    }
     if(activeItem===item){
       const scroll=window.scrollY;
       render();
       window.scrollTo(0,scroll);
     }
-    showNotice(feedback);
+    showNotice(flat?.pendingNote||feedback);
     return true;
   } catch(e) {
     const error=dialog.querySelector('.form-error');
@@ -997,7 +996,9 @@ dialog.addEventListener('submit', async event => {
     comment: 'Seu comentário',
     invite: `${values.actor} · ${values.kind}`,
   }[activeForm];
-  const post = { id: crypto.randomUUID(), type: activeForm, label, text: values.text, link };
+  const post = { id: crypto.randomUUID(), type: activeForm, label, text: values.text||'', link };
+  if(flat&&activeForm==='invite')Object.assign(post,{actor:values.actor,kind:values.kind});
+  if(flat&&activeForm==='basis')post.kind=values.kind;
   if (activeForm === 'evidence') Object.assign(post,{title:values.title,actor:values.actor,date:values.date,kind:values.kind});
   if (activeForm === 'invite' && local.posts.some(entry => entry.type === 'invite' && searchKey(entry.label) === searchKey(label))) {
     showNotice('Esse convite já foi sugerido neste Site.');
@@ -1083,7 +1084,7 @@ document.addEventListener('click', async event => {
   const button = event.target.closest('[data-action]');
   if (!button) return;
   const action = button.dataset.action;
-  if(!session.signedIn && (Object.hasOwn(formTitles,action) ||
+  if(!canParticipate && (Object.hasOwn(formTitles,action) ||
       ['login','priority','suggest','suggest-child','invite-vote','withdraw'].includes(action)))return signIn();
   if (action === 'suggest') return startInterview(suggestionContext());
   if (action === 'suggest-child' && activeItem) {
