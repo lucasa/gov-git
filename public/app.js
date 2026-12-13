@@ -80,8 +80,8 @@ const canParticipate=Boolean(flat)||session.signedIn;
 if(flat){
   adminLink.classList.remove('admin-link');
   adminLink.dataset.nav='participar';
-  adminLink.textContent='Participar';
-  adminLink.title='Minhas contribuições';
+  adminLink.textContent=flat.loginRequired()?'Entrar':'Participar';
+  adminLink.title=flat.loginRequired()?'Entrar e participar':'Minhas contribuições';
   adminLink.setAttribute('aria-label',adminLink.title);
   adminLink.href='#/participar';
   adminLink.hidden=false;

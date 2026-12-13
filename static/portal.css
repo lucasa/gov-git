@@ -46,3 +46,25 @@
 }
 .participation pre {white-space:pre-wrap;overflow-wrap:anywhere;max-height:340px;overflow:auto;background:var(--sage);padding:14px;border-radius:12px}
 .participation summary {cursor:pointer;font-weight:700}
+
+/* Identificação, rascunhos e envio */
+#editor-account,.provider-links {display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#editor-account {justify-content:space-between;padding:12px 16px;border:1px solid var(--line);border-radius:14px;background:var(--paper);margin-bottom:14px}
+#editor-account p {margin:0}
+.provider-links .button:first-child {background:var(--ink);color:var(--paper)}
+#editor-intake {background:var(--sage);border-radius:16px;padding:18px;margin:12px 0}
+#editor-intake h3 {font-size:1.12rem;color:var(--ink);margin:0 0 8px}
+#editor-intake p {font-size:.93rem}
+#editor-intake .editor-actions {margin-top:12px}
+#editor-intake input[type=checkbox] {display:inline;width:18px;height:18px;accent-color:var(--ink);margin:0 6px 0 0;vertical-align:middle}
+#confirm-send {background:var(--paper);border-radius:12px;padding:14px}
+#confirm-send label {font-weight:500;font-size:.92rem;margin-bottom:12px}
+#private-status:not(:empty) {font-weight:650;color:var(--ink)}
+#my-drafts {margin-top:18px;border-top:1px solid var(--line-strong);padding-top:14px}
+#my-drafts>div {display:flex;gap:7px;flex-wrap:wrap;margin-top:12px}
+#my-drafts strong {flex-basis:100%}
+#my-drafts pre {white-space:pre-wrap}
+#manual-editor {margin-block:18px}
+
+#editor-account pre {max-width:100%;white-space:pre-wrap;overflow-wrap:anywhere}
+.editing .button:disabled {opacity:.55;cursor:not-allowed}

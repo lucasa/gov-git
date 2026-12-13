@@ -41,7 +41,7 @@ export function receive(catalog,community,state,key,{batch,consent}){
     r.posts=[];
     if(r.adjustment)r.adjustment={text:'',link:''};
   }
-  return {accounts:{...state.accounts,[key]:profile},queue:[...state.queue,...pending]};
+  return {...state,accounts:{...state.accounts,[key]:profile},queue:[...state.queue,...pending]};
 }
 
 export function exportBatch(state,after){
@@ -66,5 +66,5 @@ export function exportBatch(state,after){
 export function integrate(catalog,current,delta){
   check(delta.version===1 && delta.after===current.cursor && Array.isArray(delta.records) &&
     delta.records.length<=100 && delta.cursor===delta.after+delta.records.length,'Lote desatualizado ou incompleto.');
-  return publicSnapshot(catalog,{version:1,cursor:delta.cursor,totals:delta.totals,records:[...current.records,...delta.records]});
+  return publicSnapshot(catalog,{version:1,cursor:delta.cursor,totals:delta.totals,records:[...current.records,...delta.records.filter(r=>r.type!=='edit')]});
 }

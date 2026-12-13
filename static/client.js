@@ -1,3 +1,4 @@
+import {connection} from './session.js';
 import {applyBatch,emptyProfile,emptySnapshot,libraryRows,materialKey,check} from '../shared/community.mjs';
 import {categories} from '../public/suggestion-model.js';
 
@@ -5,7 +6,7 @@ const storageKey='gov.git:'+location.pathname+':draft-v1';
 let catalog,community,profile=emptyProfile(),mine=profile,changes=[],connected=false,warning='';
 const participation={items:{}};
 const batch=entries=>({version:1,sequence:profile.sequence+1,changes:entries});
-const endpoint='./participar-api/';
+let session;
 const library=()=>libraryRows(catalog,community,mine);
 const pendingNote='Rascunho salvo neste navegador. Revise em Participar.';
 const label=p=>({invite:p.actor+' · '+p.kind,comment:'Comentário',basis:'Fundamento · '+p.kind,evidence:'Evidência · '+p.title})[p.type];
@@ -35,8 +36,8 @@ async function init(initial){
   }
   if(community.settings.participation){
     try{
-      const r=await fetch(endpoint+'minha',{cache:'no-store',redirect:'error',signal:AbortSignal.timeout(4000)});
-      if(r.ok){profile=await r.json();connected=true;}
+      session=await connection('./','participar');
+      if(session.authenticated){profile=await session.request('minha');connected=true;}
     }catch{warning='O serviço de participação está indisponível.';}
   }
   mine=profile;
@@ -131,7 +132,7 @@ function dashboard(root,h){
       ${v.link?`<a href="${h(v.link)}" rel="noreferrer" target="_blank">Ver fonte</a>`:''}</article>`).join('');
   root.innerHTML=`<section class="participation"><p class="eyebrow">Gov.git · Participação</p><h1>Minhas contribuições</h1>
     <p>O quadro exibe os totais publicados no Git. Seus rascunhos ficam neste navegador até você enviá-los ou descartá-los. Evite dispositivos compartilhados.</p>
-    ${settings.participation?connected?'<p>Sessão autenticada · <a href="./oauth2/sign_out">Sair</a></p>':'<p><a class="button primary" href="./oauth2/start?rd='+encodeURIComponent(location.pathname+'#/participar')+'">Entrar para enviar</a></p>':
+    ${settings.participation?'<div id="account"></div>':
       '<p class="privacy">Os envios estão desativados nesta edição. Você pode preparar rascunhos e propor mudanças nos CSVs pelo editor. Os votos locais ficam fora da contagem pública.</p>'}
     <p role="alert">${h(warning)}</p>
     ${connected?'<p>O servidor usa sua conta para manter um voto vigente por item. No Git entram os totais. Com poucos votos, mudanças nos totais podem revelar uma escolha.</p>':''}
@@ -145,6 +146,7 @@ function dashboard(root,h){
     <h2>Propostas da comunidade</h2>${suggestions||'<p>Ainda não há sugestões publicadas.</p>'}
     <p>A curadoria verifica as fontes antes de incorporar uma proposta ao quadro de ações federais.</p>
     <a href="./editor/">Editar o acervo</a> · <a href="./comunidade.json">Conferir totais públicos</a> · <a href="./agentes/">Contribuir por PR</a></section>`;
+  session?.render(root.querySelector('#account'));
   const pre=root.querySelector('pre');
   if(pre)pre.textContent=JSON.stringify(batch(changes),null,2);
   function update(next){
@@ -163,10 +165,7 @@ function dashboard(root,h){
     const sent=changes;
     root.querySelectorAll('button').forEach(b=>b.disabled=true);
     try{
-      const res=await fetch(endpoint+'envios',{method:'POST',redirect:'error',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({batch:batch(sent),consent})});
-      check(res.ok,res.status===409?'A conta foi atualizada. Recarregue e confira o envio.':'Falha no envio. Confira sua sessão.');
-      profile=await res.json();
+      profile=await session.request('envios',{batch:batch(sent),consent});
       if(sent===changes&&root.contains(send)){
         update([]);root.querySelector('[role=status]').textContent='Envio recebido. A publicação depende da revisão do lote.';
       }else {
@@ -177,4 +176,4 @@ function dashboard(root,h){
     }catch(e){notice.textContent=e.message;root.querySelectorAll('button').forEach(b=>b.disabled=false);}
   };
 }
-export const flat={init,save,counts,dashboard,pendingNote};
+export const flat={init,save,counts,dashboard,pendingNote,loginRequired:()=>session&&!session.authenticated};

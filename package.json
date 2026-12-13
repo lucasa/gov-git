@@ -23,5 +23,8 @@
     "gsap": "^3.13.0",
     "miniflare": "^5.20261208.1",
     "wrangler": "^4.173.1"
+  },
+  "dependencies": {
+    "openid-client": "6.9.1"
   }
 }

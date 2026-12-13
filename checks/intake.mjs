@@ -11,7 +11,7 @@ import {randomBytes} from 'node:crypto';
 test('O socket privado aceita identidade do gateway, persiste e só exporta totais com credencial', {timeout:15000},async t=>{
   const directory=await mkdtemp(join(tmpdir(),'gov-test-'));
   const token=randomBytes(32).toString('hex'), origin='https://gov.example.org';
-  const env={...process.env,GOV_STATE_DIR:directory,GOV_ORIGIN:origin,GOV_EXPORT_TOKEN:token,GOV_HMAC_SECRET:randomBytes(32).toString('hex')};
+  const env={PATH:process.env.PATH,GOV_AUTH_MODE:'proxy',GOV_STATE_DIR:directory,GOV_ORIGIN:origin,GOV_EXPORT_TOKEN:token,GOV_HMAC_SECRET:randomBytes(32).toString('hex')};
   const catalog=JSON.parse(await readFile('dist/static/acervo.json'));
   const item=catalog.items[0].id;
   let child;

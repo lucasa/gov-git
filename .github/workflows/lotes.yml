@@ -54,11 +54,11 @@ jobs:
           node --input-type=module <<'JS' > "$RUNNER_TEMP/pr.md"
           import {formatIdentity} from './shared/contributions.mjs';
           console.log(formatIdentity({nome:process.env.RESPONSAVEL,github:process.env.CONTA,agente:'Gov.git',credito:'não'}));
-          console.log('\n## Lote de participação\n\nRevise o conteúdo autorizado, verifique dados pessoais e confira os totais. Preserve o cursor ao retirar sugestões recusadas. Nenhuma ação federal muda neste PR.\n\nValidação executada com npm run test:static.');
+          console.log('\n## Lote de participação\n\nRevise os textos autorizados e os totais de votos. Preserve o cursor ao retirar sugestões recusadas. Confira o diff dos CSVs, verifique autoria e fontes e resolva as propostas incompatíveis em participacao/pendentes.json.\n\nValidação executada com npm run test:static.');
           JS
           branch="curadoria/lote-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           git switch -c "$branch"
-          git add -- participacao/publico.json
+          git add -- participacao/publico.json participacao/pendentes.json 'dados/*.csv'
           git -c user.name='Gov.git' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Atualiza o lote público de participação'
           gh auth setup-git
           git push origin "HEAD:refs/heads/$branch"
