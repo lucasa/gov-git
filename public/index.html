@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="author" content="Associação Software Livre.Org">
+    <meta name="description" content="Quadro cívico independente para acompanhar propostas e ações documentadas da política federal brasileira.">
+    <title>Gov.git · Quadro público</title>
+    <link rel="preload" href="./assets/fraunces.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="alternate" type="text/markdown" href="/AGENTS.md" title="Guia para agentes">
+    <link rel="alternate" type="text/plain" href="/llms.txt" title="Recursos para agentes">
+    <link rel="icon" type="image/svg+xml" href="./assets/marca.svg">
+    <link rel="stylesheet" href="./style.css">
+    <link rel="stylesheet" href="./community.css">
+    <link rel="stylesheet" href="./showcase.css">
+    <script type="module" src="./app.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#conteudo">Pular para o conteúdo</a>
+    <header class="site-header">
+      <div class="shell header-inner">
+        <a class="brand" href="#/" aria-label="Gov.git">
+          <img class="brand-symbol" src="./assets/marca.svg" width="54" height="48" alt="">
+          <strong>Gov.git</strong>
+        </a>
+        <nav id="main-nav" aria-label="Navegação principal">
+          <a href="#/" data-nav="quadro"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M9 3v18m6-18v18"/></svg>Quadro</a>
+          <a href="#/temas" data-nav="temas"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5"/></svg>Temas</a>
+          <a href="#/atores" data-nav="atores"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.7"/><path d="M2 20v-1a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v1m0-16a4 4 0 0 1 0 7.7m2 2.6q4 .8 4 5.7"/></svg>Quem participa</a>
+          <a href="#/doacoes" data-nav="doacoes"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 21 3.6 12.4C-1.6 6.4 6.6-.8 12 5.9 17.4-.8 25.6 6.4 20.4 12.4Z"/></svg>Doações</a>
+          <a href="./litepaper.pdf">Litepaper <svg class="icon outward" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+          <a href="#/admin" class="admin-link" hidden data-nav="admin" aria-label="Administração" title="Administração"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="m10 2-.6 2.4L7 5.8 4.5 5 2 9l2 2v2l-2 2 2.5 4 2.5-.8 2.4 1.4L10 22h4l.6-2.4 2.4-1.4 2.5.8 2.5-4-2-2v-2l2-2-2.5-4-2.5.8-2.4-1.4L14 2Z"/><circle cx="12" cy="12" r="3.5"/></svg><span>Administração</span></a>
+        </nav>
+        <button class="button primary header-action" data-action="suggest"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Sugerir pauta</button>
+        <button type="button" class="menu-toggle" aria-expanded="false" aria-controls="main-nav" aria-label="Menu"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+      </div>
+    </header>
+    <main id="conteudo" tabindex="-1" class="shell"><p class="loading" role="status">Carregando o quadro…</p></main>
+    <footer class="shell site-footer">
+      <span><strong>Gov.git</strong> · Plataforma cívica independente<br>Projeto criado pela <strong>Associação Software Livre.Org</strong></span>
+      <a href="https://github.com/lucasa/gov-git" rel="noreferrer">GitHub</a>
+      <a href="/agentes">Guia para agentes</a>
+      <a href="/agentes#contribuidores">Contribuidores</a>
+      <a href="#/dados">Dados abertos · CSV e JSON <span aria-hidden="true">→</span></a>
+    </footer>
+    <dialog id="dialog" aria-labelledby="dialog-title"></dialog>
+    <p id="notice" class="notice" role="status" aria-live="polite"></p>
+  </body>
+</html>
